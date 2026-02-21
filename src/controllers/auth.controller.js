@@ -1,5 +1,6 @@
 import { userModel } from '../models/user.model.js';
 import jwt from 'jsonwebtoken';
+import { sendRegistrationEmail } from '../services/email.service.js';
 
 /**
  * - user register controller
@@ -40,6 +41,8 @@ export async function userRegisterController(req, res) {
     },
     token,
   });
+
+  await sendRegistrationEmail(user.email, user.name);
 }
 
 /**
