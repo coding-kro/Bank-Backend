@@ -41,3 +41,44 @@ export async function userRegisterController(req, res) {
     token,
   });
 }
+
+/**
+ * - user login controller
+ * - POST /api/auth/login
+ */
+
+export async function userLoginController(req, res) {
+  const { email, password } = req.body;
+
+  const user = await userModel.findOne({ email }).select('+password');
+
+  if (!user) {
+    res.status(401).json({
+      message: 'Email or Password is invalid',
+    });
+  }
+
+  const isPasswordValid = await user.comparePassword(password);
+
+  if (!isPasswordValid) {
+    res.status(401).json({
+      message: 'Email or Password is invalid',
+    });
+  }
+
+  const token = jwt.sign({ userId: user._id }, process.env.JWT_SECRET, {
+    expiresIn: '3d',
+  });
+
+  res.cookie('jwt_token', token);
+
+  res.status(200).json({
+    message: 'User login succesfully',
+    user: {
+      id: user._id,
+      email: user.email,
+      name: user.name,
+    },
+    token,
+  });
+}
