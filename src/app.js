@@ -7,14 +7,14 @@ app.use(express.json());
 app.use(cookieParser());
 
 /**
- * - Routes (import)require
+ * - Routes (import)required
  */
 
-import { router as authRoutes } from './routes/auth.routes.js';
-import { router as accountRoutes } from './routes/account.routes.js';
+import { router as authRouter } from './routes/auth.routes.js';
+import { router as accountRouter } from './routes/account.routes.js';
 
 /**
  * - Use Routes
  */
-app.use('/api/auth', authRoutes);
-app.use('/api/accounts', accountRoutes);
+app.use('/api/auth', authRouter);
+app.use('/api/accounts', accountRouter);
