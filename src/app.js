@@ -12,9 +12,11 @@ app.use(cookieParser());
 
 import { router as authRouter } from './routes/auth.routes.js';
 import { router as accountRouter } from './routes/account.routes.js';
+import { router as transactionRouter } from './routes/transaction.routes.js';
 
 /**
  * - Use Routes
  */
 app.use('/api/auth', authRouter);
 app.use('/api/accounts', accountRouter);
+app.use('api/transaction', transactionRouter);
