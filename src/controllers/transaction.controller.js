@@ -2,6 +2,7 @@ import { transactionModel } from '../models/transaction.model';
 import { ledgerModel } from '../models/ledger.model.js';
 import { accountModel } from '../models/account.model.js';
 import { emailService } from '../services/email.service.js';
+import mongoose from 'mongoose';
 
 /**
  * - Create a new transaction
@@ -100,4 +101,52 @@ async function createTransaction(req, res) {
       message: `Insufficient balance. Current balance is ${balance}. Requested amount is ${amount}`,
     });
   }
+
+  /**
+   * 5. Create transaction (PENDING)
+   * 6. Create DEBIT ledger entry
+   * 7. Create CREDIT ledger entry
+   * 8. Mark transaction COMPLETED
+   * 9. Commit MONGODB session
+   */
+
+  const session = await mongoose.startSession();
+  session.startTransaction();
+
+  const transaction = await transactionModel.create(
+    {
+      fromAccount,
+      toAccount,
+      amount,
+      idempotencyKey,
+      status: 'PENDING',
+    },
+    { session },
+  );
+
+  const debitLedgerEntry = await ledgerModel.create(
+    {
+      account: fromAccount,
+      amount: amount,
+      transaction: transaction._id,
+      type: 'DEBIT',
+    },
+    { session },
+  );
+
+  const creditLedgerEntry = await ledgerModel.create(
+    {
+      account: toAccount,
+      amount: amount,
+      transaction: transaction._id,
+      type: 'CREDIT',
+    },
+    { session },
+  );
+
+  transaction.status = 'COMPLETED';
+  await transaction.save({ session });
+
+  await session.commitTransaction();
+  session.endSession();
 }
