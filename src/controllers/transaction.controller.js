@@ -1,7 +1,7 @@
-import { transactionModel } from '../models/transaction.model';
+import { transactionModel } from '../models/transaction.model.js';
 import { ledgerModel } from '../models/ledger.model.js';
 import { accountModel } from '../models/account.model.js';
-import { emailService } from '../services/email.service.js';
+import { sendTransactionEmail } from '../services/email.service.js';
 import mongoose from 'mongoose';
 
 /**
@@ -19,7 +19,7 @@ import mongoose from 'mongoose';
  *  10. Send email notification
  */
 
-async function createTransaction(req, res) {
+export async function createTransaction(req, res) {
   /**
    * 1. Validate request
    */
@@ -149,4 +149,15 @@ async function createTransaction(req, res) {
 
   await session.commitTransaction();
   session.endSession();
+
+  /**
+   * 10. Send email notification
+   */
+
+  await sendTransactionEmail(req.user.email, req.user.name, amount, toAccount);
+
+  return res.status(201).json({
+    message: 'Transaction completed successfully',
+    transaction: transaction,
+  });
 }
