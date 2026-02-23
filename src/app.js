@@ -19,4 +19,4 @@ import { router as transactionRouter } from './routes/transaction.routes.js';
  */
 app.use('/api/auth', authRouter);
 app.use('/api/accounts', accountRouter);
-app.use('api/transaction', transactionRouter);
+app.use('/api/transactions', transactionRouter);
