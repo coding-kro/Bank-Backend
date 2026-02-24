@@ -3,6 +3,7 @@ import { authMiddleware } from '../middleware/auth.middleware.js';
 import {
   createAccountController,
   getUserAccountsController,
+  getAccountBalanceController
 } from '../controllers/account.controller.js';
 
 export const router = express.Router();
@@ -22,3 +23,9 @@ router.post('/', authMiddleware, createAccountController);
  */
 
 router.get('/', authMiddleware, getUserAccountsController);
+
+/**
+ * - GET /api/accounts/balance/:accountId
+ */
+
+router.get('/balance/:accountId', authMiddleware, getAccountBalanceController);

@@ -102,55 +102,76 @@ export async function createTransaction(req, res) {
     });
   }
 
-  /**
-   * 5. Create transaction (PENDING)
-   * 6. Create DEBIT ledger entry
-   * 7. Create CREDIT ledger entry
-   * 8. Mark transaction COMPLETED
-   * 9. Commit MONGODB session
-   */
+  let transaction;
+  try {
+    /**
+     * 5. Create transaction (PENDING)
+     * 6. Create DEBIT ledger entry
+     * 7. Create CREDIT ledger entry
+     * 8. Mark transaction COMPLETED
+     * 9. Commit MONGODB session
+     */
 
-  const session = await mongoose.startSession();
-  session.startTransaction();
+    const session = await mongoose.startSession();
+    session.startTransaction();
 
-  const transaction = new transactionModel({
-    fromAccount,
-    toAccount,
-    amount,
-    idempotencyKey,
-    status: 'PENDING',
-  });
+    transaction = (
+      await transactionModel.create(
+        [
+          {
+            fromAccount,
+            toAccount,
+            amount,
+            idempotencyKey,
+            status: 'PENDING',
+          },
+        ],
+        { session },
+      )
+    )[0];
 
-  const debitLedgerEntry = await ledgerModel.create(
-    [
-      {
-        account: fromAccount,
-        amount: amount,
-        transaction: transaction._id,
-        type: 'DEBIT',
-      },
-    ],
-    { session },
-  );
+    const debitLedgerEntry = await ledgerModel.create(
+      [
+        {
+          account: fromAccount,
+          amount: amount,
+          transaction: transaction._id,
+          type: 'DEBIT',
+        },
+      ],
+      { session },
+    );
 
-  const creditLedgerEntry = await ledgerModel.create(
-    [
-      {
-        account: toAccount,
-        amount: amount,
-        transaction: transaction._id,
-        type: 'CREDIT',
-      },
-    ],
-    { session },
-  );
+    await (() => {
+      return new Promise((resolve) => setTimeout(resolve, 15 * 1000));
+    })();
 
-  transaction.status = 'COMPLETED';
-  await transaction.save({ session });
+    const creditLedgerEntry = await ledgerModel.create(
+      [
+        {
+          account: toAccount,
+          amount: amount,
+          transaction: transaction._id,
+          type: 'CREDIT',
+        },
+      ],
+      { session },
+    );
 
-  await session.commitTransaction();
-  session.endSession();
+    await transactionModel.findOneAndUpdate(
+      { _id: transaction._id },
+      { status: 'COMPLETED' },
+      { session },
+    );
 
+    await session.commitTransaction();
+    session.endSession();
+  } catch (error) {
+    return res.status(400).json({
+      message:
+        'Transaction is Pending due to some issue, Please retry after sometime',
+    });
+  }
   /**
    * 10. Send email notification
    */
